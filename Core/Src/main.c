@@ -15,6 +15,39 @@
   *
   ******************************************************************************
   */
+
+/**
+ * 3 bit table:
+ * 				000 : amplhalf1 + phase0
+ * 				001 : amplhalf1 + phase1
+ * 				010 : amplhalf1 + phase2
+ * 				011 : amplhalf1 + phase3
+ * 				100 : amplhalf2 + phase0
+ * 				101 : amplhalf2 + phase1
+ * 				110 : amplhalf2 + phase2
+ * 				111 : amplhalf2 + phase3
+ *
+ *
+ *
+ *
+ *
+ *
+ *
+ *
+ *
+ *
+ */
+
+
+
+
+
+
+
+
+
+
+
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
@@ -36,7 +69,7 @@ extern USBD_HandleTypeDef hUsbDeviceFS;
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define SAMPLE_FREQ 40000
-#define DMA_BUFFER_SIZE 32U
+//#define DMA_BUFFER_SIZE 32U
 #define OUTPUT_MID 2048.0f
 #define freq 880
 #define freq1 880.0f
@@ -49,7 +82,7 @@ extern USBD_HandleTypeDef hUsbDeviceFS;
 #define PHASE_BITS       32U
 #define PHASE_SHIFT      (PHASE_BITS - 10U)  // 32 - log2(TABLE_SIZE) => 22
 #define DAC_MID          2048.0f
-#define DMA_BUFFER_SIZE  32U
+#define DMA_BUFFER_SIZE  64U
 
 /* Precomputed steps for 40 kHz sample rate */
 #define PHASE_SCALE      4294967296ULL
@@ -72,7 +105,8 @@ DAC_HandleTypeDef hdac1;
 DMA_HandleTypeDef hdma_dac1_ch1;
 uint8_t dac_running = 0;
 uint8_t dac_enable = 1;
-uint8_t amp_half = 0;
+uint8_t amp_half = 3;
+uint8_t phase = 0;
 TIM_HandleTypeDef htim6;
 
 /* USER CODE BEGIN PV */
@@ -193,7 +227,7 @@ static inline void do_dac(uint16_t *buffer)
         uint32_t idx2 = phase2 >> PHASE_SHIFT;
 
         int32_t s1 = sin_table_i[idx1];
-        int32_t s2 = sin_table_i[idx2];
+        int32_t s2 = sin_table_i[(idx2 + (phase* TABLE_SIZE) / 4) % TABLE_SIZE];
 
         switch (amp_half){
 			case 1:
@@ -210,13 +244,14 @@ static inline void do_dac(uint16_t *buffer)
         }
 
         int32_t out;
-        if (dac_enable) {
-            out = (s1 + s2) / 2;          // still -2047..2047
-        }
-        else {
-
-             out = s1;
-        }
+//        if (dac_enable) {
+//            out = (s1 + s2) / 2;          // still -2047..2047
+//        }
+//        else {
+//
+//             out = s1;
+//        }
+        out = s2;
 
 
         buffer[i] = (uint16_t)(2048 + out); // 12-bit centered at 2048
@@ -224,6 +259,9 @@ static inline void do_dac(uint16_t *buffer)
         phase1 += step1;
         phase2 += step2;
     }
+    amp_half = 3;
+    phase = 0;
+
 }
 
 
