@@ -103,13 +103,15 @@ static uint32_t step1, step2;
 /* Private variables ---------------------------------------------------------*/
 DAC_HandleTypeDef hdac1;
 DMA_HandleTypeDef hdma_dac1_ch1;
+
+TIM_HandleTypeDef htim6;
+
+/* USER CODE BEGIN PV */
+
 uint8_t dac_running = 0;
 uint8_t dac_enable = 1;
 uint8_t amp_half = 3;
 uint8_t phase = 0;
-TIM_HandleTypeDef htim6;
-
-/* USER CODE BEGIN PV */
 const float two_pi = 2 * M_PI;
 
 uint32_t cb_cnt = 0;
@@ -227,11 +229,12 @@ static inline void do_dac(uint16_t *buffer)
         uint32_t idx2 = phase2 >> PHASE_SHIFT;
 
         int32_t s1 = sin_table_i[idx1];
+
         int32_t s2 = sin_table_i[(idx2 + (phase* TABLE_SIZE) / 4) % TABLE_SIZE];
 
         switch (amp_half){
 			case 1:
-				s2 = s2/2;
+				s2 = s2 / 2;
 				break;
 			case 2:
 				s2 = s2 / 4;
@@ -244,23 +247,25 @@ static inline void do_dac(uint16_t *buffer)
         }
 
         int32_t out;
-//        if (dac_enable) {
-//            out = (s1 + s2) / 2;          // still -2047..2047
-//        }
-//        else {
-//
-//             out = s1;
-//        }
-        out = s2;
+        if (dac_enable) {
+            out = (s1 + s2) / 2;  // still -2047..2047
+//          out = s2;
+        }
+        else {
 
+             out = s1;
+        }
 
+//        out = s2;// 3 bit comm only
+
+        out = out / 2;
         buffer[i] = (uint16_t)(2048 + out); // 12-bit centered at 2048
 
         phase1 += step1;
         phase2 += step2;
     }
-    amp_half = 3;
-    phase = 0;
+//    amp_half = 3;		//3 bit comm only
+//    phase = 0;      //3 bit comm only
 
 }
 
@@ -287,6 +292,7 @@ inline void HAL_DAC_ConvHalfCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
   */
 int main(void)
 {
+
   /* USER CODE BEGIN 1 */
 	HAL_Init();
 	  SystemClock_Config();
@@ -298,8 +304,28 @@ int main(void)
 	  MX_DAC1_Init();
   /* USER CODE END 1 */
 
+  /* MCU Configuration--------------------------------------------------------*/
 
+  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
+  HAL_Init();
 
+  /* USER CODE BEGIN Init */
+
+  /* USER CODE END Init */
+
+  /* Configure the system clock */
+  SystemClock_Config();
+
+  /* USER CODE BEGIN SysInit */
+
+  /* USER CODE END SysInit */
+
+  /* Initialize all configured peripherals */
+  MX_GPIO_Init();
+  MX_DMA_Init();
+  MX_USB_Device_Init();
+  MX_TIM6_Init();
+  MX_DAC1_Init();
   /* USER CODE BEGIN 2 */
 	  step1 = (uint32_t)((double)PHASE_SCALE * (double)freq1 / (double)SAMPLE_FREQ + 0.5);
 	  step2 = (uint32_t)((double)PHASE_SCALE * (double)freq2 / (double)SAMPLE_FREQ + 0.5);
@@ -320,15 +346,21 @@ int main(void)
   /* ensure init_sine_table() has been called before entering loop */
   /* ensure MX_USB_DEVICE_Init(); has been called and USB device is ready */
 
-  uint32_t last_tick = HAL_GetTick();
+  uint32_t last_tick = HAL_GetTick();   //this is for constant pinging
 
   while (1)
   {
-      /* Send Ping every 1000 ms (USB safe) */
-      if (HAL_GetTick() - last_tick >= 1000U)
+
+//	  printf("dac_enable: %d, amp_half: %d", dac_enable, amp_half);
+
+	  /* Send Ping every 1000 ms (USB safe) */
+	  if (HAL_GetTick() - last_tick >= 1000U)
       {
           last_tick = HAL_GetTick();
-          uint8_t msg[] = "Ping\r\n";
+//          uint8_t msg[] = "Ping\r\n";
+          uint8_t msg[] = "E:X A:X\r\n";  // Template
+          msg[2] = '0' + dac_enable;      // Convert 0/1 to '0'/'1'
+          msg[6] = '0' + amp_half;        // Convert 0-3 to '0'-'3'
           CDC_Transmit_FS(msg, sizeof(msg) - 1);
       }
 
@@ -350,9 +382,9 @@ int main(void)
       __WFI();   // wait for interrupt, or use HAL_Delay(1);
   }
 
-  /* USER CODE END WHILE */
+    /* USER CODE END WHILE */
 
-  /* USER CODE BEGIN 3 */
+    /* USER CODE BEGIN 3 */
   /* USER CODE END 3 */
 }
 
@@ -365,20 +397,27 @@ void SystemClock_Config(void)
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 
+  /** Configure the main internal regulator output voltage
+  */
   HAL_PWREx_ControlVoltageScaling(PWR_REGULATOR_VOLTAGE_SCALE1);
 
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI | RCC_OSCILLATORTYPE_HSI48;
+  /** Initializes the RCC Oscillators according to the specified parameters
+  * in the RCC_OscInitTypeDef structure.
+  */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI|RCC_OSCILLATORTYPE_HSI48;
   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
   RCC_OscInitStruct.HSI48State = RCC_HSI48_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
-      Error_Handler();
+    Error_Handler();
   }
 
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK
-                              | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+  /** Initializes the CPU, AHB and APB buses clocks
+  */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
@@ -386,7 +425,7 @@ void SystemClock_Config(void)
 
   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) != HAL_OK)
   {
-      Error_Handler();
+    Error_Handler();
   }
 }
 
@@ -397,14 +436,27 @@ void SystemClock_Config(void)
   */
 static void MX_DAC1_Init(void)
 {
+
+  /* USER CODE BEGIN DAC1_Init 0 */
+
+  /* USER CODE END DAC1_Init 0 */
+
   DAC_ChannelConfTypeDef sConfig = {0};
 
+  /* USER CODE BEGIN DAC1_Init 1 */
+
+  /* USER CODE END DAC1_Init 1 */
+
+  /** DAC Initialization
+  */
   hdac1.Instance = DAC1;
   if (HAL_DAC_Init(&hdac1) != HAL_OK)
   {
-      Error_Handler();
+    Error_Handler();
   }
 
+  /** DAC channel OUT1 config
+  */
   sConfig.DAC_HighFrequency = DAC_HIGH_FREQUENCY_INTERFACE_MODE_AUTOMATIC;
   sConfig.DAC_DMADoubleDataMode = DISABLE;
   sConfig.DAC_SignedFormat = DISABLE;
@@ -416,8 +468,12 @@ static void MX_DAC1_Init(void)
   sConfig.DAC_UserTrimming = DAC_TRIMMING_FACTORY;
   if (HAL_DAC_ConfigChannel(&hdac1, &sConfig, DAC_CHANNEL_1) != HAL_OK)
   {
-      Error_Handler();
+    Error_Handler();
   }
+  /* USER CODE BEGIN DAC1_Init 2 */
+
+  /* USER CODE END DAC1_Init 2 */
+
 }
 
 /**
@@ -427,24 +483,35 @@ static void MX_DAC1_Init(void)
   */
 static void MX_TIM6_Init(void)
 {
+
+  /* USER CODE BEGIN TIM6_Init 0 */
+
+  /* USER CODE END TIM6_Init 0 */
+
   TIM_MasterConfigTypeDef sMasterConfig = {0};
 
+  /* USER CODE BEGIN TIM6_Init 1 */
+
+  /* USER CODE END TIM6_Init 1 */
   htim6.Instance = TIM6;
-  htim6.Init.Prescaler = 16 - 1;
+  htim6.Init.Prescaler = 16-1;
   htim6.Init.CounterMode = TIM_COUNTERMODE_UP;
   htim6.Init.Period = 24;
   htim6.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_Base_Init(&htim6) != HAL_OK)
   {
-      Error_Handler();
+    Error_Handler();
   }
-
   sMasterConfig.MasterOutputTrigger = TIM_TRGO_UPDATE;
   sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
   if (HAL_TIMEx_MasterConfigSynchronization(&htim6, &sMasterConfig) != HAL_OK)
   {
-      Error_Handler();
+    Error_Handler();
   }
+  /* USER CODE BEGIN TIM6_Init 2 */
+
+  /* USER CODE END TIM6_Init 2 */
+
 }
 
 /**
@@ -452,11 +519,16 @@ static void MX_TIM6_Init(void)
   */
 static void MX_DMA_Init(void)
 {
+
+  /* DMA controller clock enable */
   __HAL_RCC_DMAMUX1_CLK_ENABLE();
   __HAL_RCC_DMA1_CLK_ENABLE();
 
+  /* DMA interrupt init */
+  /* DMA1_Channel1_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(DMA1_Channel1_IRQn);
+
 }
 
 /**
@@ -467,31 +539,58 @@ static void MX_DMA_Init(void)
 static void MX_GPIO_Init(void)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
+  /* USER CODE BEGIN MX_GPIO_Init_1 */
 
+  /* USER CODE END MX_GPIO_Init_1 */
+
+  /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
+  /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
 
+  /*Configure GPIO pin : PA6 */
   GPIO_InitStruct.Pin = GPIO_PIN_6;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
+
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
 /* USER CODE END 4 */
 
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
 void Error_Handler(void)
 {
+  /* USER CODE BEGIN Error_Handler_Debug */
+  /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
   while (1)
   {
   }
+  /* USER CODE END Error_Handler_Debug */
 }
-
 #ifdef USE_FULL_ASSERT
+/**
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
 void assert_failed(uint8_t *file, uint32_t line)
 {
+  /* USER CODE BEGIN 6 */
+  /* User can add his own implementation to report the file name and line number,
+     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
+  /* USER CODE END 6 */
 }
-#endif
+#endif /* USE_FULL_ASSERT */

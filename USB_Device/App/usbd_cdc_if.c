@@ -286,46 +286,46 @@ static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
 					  dac_enable = 0;
 					  CDC_Transmit_FS((uint8_t*)"Sine wave OFF\r\n", 14);
 				  }
-//				  else if (strcmp(cmd_buffer, "amp0") == 0) {
-////				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//									  amp_half = 0;
-//									  CDC_Transmit_FS((uint8_t*)"Amplitude0\r\n", 14);
-//				  				  				  }
-//				  else if (strcmp(cmd_buffer, "amp1") == 0) {
-////				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//				  					  amp_half = 1;
-//				  					  CDC_Transmit_FS((uint8_t*)"Amplitude1\r\n", 14);
-//				  				  }
-//				  else if (strcmp(cmd_buffer, "amp2") == 0) {
-////				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//								  amp_half = 2;
-//								  CDC_Transmit_FS((uint8_t*)"Amplitude2\r\n", 14);
-//							  }
-//				  else if (strcmp(cmd_buffer, "amp3") == 0) {
-////				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//							  amp_half = 3;
-//							  CDC_Transmit_FS((uint8_t*)"Amplitude3\r\n", 14);
-//						  }
-//				  else if (strcmp(cmd_buffer, "phase0") == 0) {
-//				  //				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//				  							  phase = 0;
-//				  							  CDC_Transmit_FS((uint8_t*)"Phase0\r\n", 14);
-//				  						  }
-//				  else if (strcmp(cmd_buffer, "phase1") == 0) {
-////				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//						  phase = 1;
-//						  CDC_Transmit_FS((uint8_t*)"Phase1\r\n", 14);
-//				  				  						  }
-//				  else if (strcmp(cmd_buffer, "phase2") == 0) {
-//				  //				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//				  						  phase = 2;
-//				  						  CDC_Transmit_FS((uint8_t*)"Phase2\r\n", 14);
-//				  				  				  						  }
-//				  else if (strcmp(cmd_buffer, "phase3") == 0) {
-//				  //				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
-//				  						  phase = 3;
-//				  						  CDC_Transmit_FS((uint8_t*)"Phase3\r\n", 14);
-//				  				  				  						  }
+				  else if (strcmp(cmd_buffer, "amp0") == 0) {
+//				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+									  amp_half = 0;
+									  CDC_Transmit_FS((uint8_t*)"Amplitude0\r\n", 14);
+				  				  				  }
+				  else if (strcmp(cmd_buffer, "amp1") == 0) {
+//				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+				  					  amp_half = 1;
+				  					  CDC_Transmit_FS((uint8_t*)"Amplitude1\r\n", 14);
+				  				  }
+				  else if (strcmp(cmd_buffer, "amp2") == 0) {
+//				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+								  amp_half = 2;
+								  CDC_Transmit_FS((uint8_t*)"Amplitude2\r\n", 14);
+							  }
+				  else if (strcmp(cmd_buffer, "amp3") == 0) {
+//				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+							  amp_half = 3;
+							  CDC_Transmit_FS((uint8_t*)"Amplitude3\r\n", 14);
+						  }
+				  else if (strcmp(cmd_buffer, "phase0") == 0) {
+				  //				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+				  							  phase = 0;
+				  							  CDC_Transmit_FS((uint8_t*)"Phase0\r\n", 14);
+				  						  }
+				  else if (strcmp(cmd_buffer, "phase1") == 0) {
+//				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+						  phase = 1;
+						  CDC_Transmit_FS((uint8_t*)"Phase1\r\n", 14);
+				  				  						  }
+				  else if (strcmp(cmd_buffer, "phase2") == 0) {
+				  //				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+				  						  phase = 2;
+				  						  CDC_Transmit_FS((uint8_t*)"Phase2\r\n", 14);
+				  				  				  						  }
+				  else if (strcmp(cmd_buffer, "phase3") == 0) {
+				  //				  					  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+				  						  phase = 3;
+				  						  CDC_Transmit_FS((uint8_t*)"Phase3\r\n", 14);
+				  				  				  						  }
 
 				  else if (strcmp(cmd_buffer, "0") == 0) {
 					  amp_half = 1;
